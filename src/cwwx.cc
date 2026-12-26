@@ -213,6 +213,9 @@ bool CWStudio::OnInit()
 	CWWindow	*frame = new CWWindow(wxString(wxT("CWStudio")), wxPoint(50, 50), wxSize(1200, 650));
 
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
+
+	SetAppearance(wxApp::Appearance::System);
+
 	frame->Show(TRUE);
 	SetTopWindow(frame);
 #ifdef HAVE_WINDOWS_H
