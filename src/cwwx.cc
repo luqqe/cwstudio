@@ -423,8 +423,11 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	for(int i = 1; i < 10; i += 2) parameterGrid->AddGrowableCol(i, 1);
 	textctrl = new wxTextCtrl(panel, ID_Text, wxT("VVV ="), wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE);
 	//textctrl->SetFont(wxFont(14, wxSWISS, wxNORMAL, wxNORMAL, false, wxT("Courier New")));
-	wxFont* tempfont = new wxFont(14,wxMODERN,wxNORMAL,wxNORMAL);
-    	textctrl->SetFont(*tempfont);
+	//wxFont* tempfont = new wxFont(14,wxMODERN,wxNORMAL,wxNORMAL);
+	wxFont tempfont(14, wxFONTFAMILY_MODERN,
+                wxFONTSTYLE_NORMAL,
+                wxFONTWEIGHT_NORMAL);
+    	textctrl->SetFont(tempfont);
 	mainsizer->Add(lowbuttonsizer, 0, wxEXPAND, 0);
 	//for(int i = 0; i < 6; i++) mainsizer->Add(spinsizers[i], 0, wxEXPAND, 0);
 	mainsizer->Add(parameterGrid, 0, wxEXPAND | wxALL, 5);
