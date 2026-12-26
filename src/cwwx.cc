@@ -125,7 +125,8 @@ public:
 
 	wxSpinCtrl		*spins[30];
 	wxStaticText	*txts[30];
-	wxBoxSizer		*spinsizers[10];
+  //wxBoxSizer		*spinsizers[10];
+        wxFlexGridSizer *parameterGrid = new wxFlexGridSizer(6, 10, 0, 5); 
 	wxComboBox		*boxcharset;
 	wxComboBox		*boxsamplerate;
 	wxComboBox		*boxbits;
@@ -418,14 +419,16 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	wxBoxSizer	*buttonsizer = new wxBoxSizer(wxHORIZONTAL);
 	wxBoxSizer	*lowbuttonsizer = new wxBoxSizer(wxHORIZONTAL);
 
-	for(int i = 0; i < 6; i++) spinsizers[i] = new wxBoxSizer(wxHORIZONTAL);
+	//for(int i = 0; i < 6; i++) spinsizers[i] = new wxBoxSizer(wxHORIZONTAL);
+	for(int i = 1; i < 10; i += 2) parameterGrid->AddGrowableCol(i, 1);
 	textctrl = new wxTextCtrl(panel, ID_Text, wxT("VVV ="), wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE);
 	//textctrl->SetFont(wxFont(14, wxSWISS, wxNORMAL, wxNORMAL, false, wxT("Courier New")));
 	wxFont* tempfont = new wxFont(14,wxMODERN,wxNORMAL,wxNORMAL);
     	textctrl->SetFont(*tempfont);
 	mainsizer->Add(lowbuttonsizer, 0, wxEXPAND, 0);
-	for(int i = 0; i < 6; i++) mainsizer->Add(spinsizers[i], 0, wxEXPAND, 0);
-	mainsizer->Add(buttonsizer, 0, wxEXPAND, 0);
+	//for(int i = 0; i < 6; i++) mainsizer->Add(spinsizers[i], 0, wxEXPAND, 0);
+	mainsizer->Add(parameterGrid, 0, wxEXPAND | wxALL, 5);
+	mainsizer->Add(buttonsizer, 0, wxEXPAND | wxALL, 0);
 
 	mainsizer->Add(textctrl, 1, wxEXPAND, 0);
 	panel->SetSizer(mainsizer);
@@ -480,12 +483,20 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 					0,
 					wxT("staticText")
 				);
-			spinsizers[j]->Add(txts[5 * j + i], 1, wxEXPAND, 0);
+			/*spinsizers[j]->Add(txts[5 * j + i], 1, wxEXPAND, 0);
 			if ((j==5) && (i==3)) spinsizers[j]->Add(boxbits, 1, wxEXPAND, 0);
 			else
 			if ((j==5) && (i==4)) spinsizers[j]->Add(boxsamplerate, 1, wxEXPAND, 0);
 			else
-			spinsizers[j]->Add(spins[5 * j + i], 1, wxEXPAND, 0);
+			spinsizers[j]->Add(spins[5 * j + i], 1, wxEXPAND, 0); */
+			parameterGrid->Add(txts[5 * j + i], 0, wxALIGN_CENTER_VERTICAL);
+
+			if ((j==5) && (i==3))
+			  parameterGrid->Add(boxbits, 1, wxEXPAND);
+			else if ((j==5) && (i==4))
+			  parameterGrid->Add(boxsamplerate, 1, wxEXPAND);
+			else
+			  parameterGrid->Add(spins[5 * j + i], 1, wxEXPAND);
 		}
 	}
 
@@ -534,6 +545,7 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	ReverseUpdate();
 	ShouldGenerate = 1;
 	panel->Layout();
+	//panel->FitInside();
 }
 
 void CWWindow::SaveConfig(const char *filename)
