@@ -28,12 +28,12 @@
 #include "config.h"
 #include <string>
 
-#ifdef HAVE_WINDOWS_H
-extern "C"
-{
-#include "BladeMP3EncDLL.h"
-}
+#ifdef HAVE_LAME_H
+#include <lame.h>
+#elif HAVE_LAME_LAME_H
+#include <lame/lame.h>
 #endif
+
 #ifdef HAVE_LIBWINMM
 #ifdef WIN9X
 #define SOUND_INTERFACE "/waveout"
@@ -214,8 +214,9 @@ bool CWStudio::OnInit()
 
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
+#if wxCHECK_VERSION(3,3,0)
 	SetAppearance(wxApp::Appearance::System);
-
+#endif
 	frame->Show(TRUE);
 	SetTopWindow(frame);
 #ifdef HAVE_WINDOWS_H
@@ -443,7 +444,7 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	wxButton	*stopbutton = new wxButton(panel, ID_Stop, wxT("Stop"));
 	wxButton	*pausebutton = new wxButton(panel, ID_Pause, wxT("Pause"));
 	wxButton	*wavbutton = new wxButton(panel, ID_WAV, wxT("Save WAV"));
-#ifdef HAVE_WINDOWS_H
+#ifdef HAVE_LAME
 	wxButton	*mp3button = new wxButton(panel, ID_MP3, wxT("Save MP3"));
 #endif
 	wxButton	*groupsbutton = new wxButton(panel, ID_Groups, wxT("Groups"));
@@ -529,7 +530,7 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	buttonsizer->Add(boxcharset, 1, wxEXPAND, 0);
 
 	lowbuttonsizer->Add(wavbutton, 1, wxEXPAND, 0);
-#ifdef HAVE_WINDOWS_H
+#ifdef HAVE_LAME
 	lowbuttonsizer->Add(mp3button, 1, wxEXPAND, 0);
 #endif
 	lowbuttonsizer->Add(loadbutton, 1, wxEXPAND, 0);
@@ -539,7 +540,7 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	/*
 	 * SetMenuBar(menuBar);
 	 */
-	SetStatusText(wxT("(C) 2008 - 2022 Lukasz Komsta SP8QED. http://cwstudio.sf.net/"));
+	SetStatusText(wxT("(C) 2008 - 2026 Łukasz Komsta SP8QED. http://cwstudio.sf.net/"));
 	SetTitle(wxString(wxT("CWStudio ")) + wxString(wxT(VERSION)) + wxString(wxT(" (")) + wxString(wxT(CANONICAL_HOST)) + wxString(wxT(WXGUI)) + wxString(wxT(SOUND_INTERFACE)) + wxString(wxT(")")));
 	param.seed = (((unsigned int) (time(NULL) << 12)) % 32767) + 1;
 	spins[15]->SetValue(param.seed);
@@ -928,162 +929,116 @@ void CWWindow::WAV(wxCommandEvent &WXUNUSED(event))
 /*
 
  =======================================================================================================================
- Save to MP3 file. Based on lame_enc.dll example by A. L. Faber
+ Save to MP3 file
  =======================================================================================================================
  */
 void CWWindow::MP3(wxCommandEvent &WXUNUSED(event))
 {
-#ifdef HAVE_WINDOWS_H
-	BEINITSTREAM		beInitStream = NULL;
-	BEENCODECHUNK		beEncodeChunk = NULL;
-	BEDEINITSTREAM		beDeinitStream = NULL;
-	BECLOSESTREAM		beCloseStream = NULL;
-	BEVERSION			beVersion = NULL;
-	BEWRITEVBRHEADER	beWriteVBRHeader = NULL;
-	BE_ERR				err = 0;
-	BE_CONFIG			beConfig = { 0, };
-	FILE				*pFileOut = NULL;
-	DWORD				dwSamples = 0;
-	DWORD				dwMP3Buffer = 0;
-	HBE_STREAM			hbeStream = 0;
-	PBYTE				pMP3Buffer = NULL;
-	PSHORT				pWAVBuffer = NULL;
+#ifdef HAVE_LAME
 
+  wxFileDialog *savedialog = new wxFileDialog(
+        this,
+        wxT("Save MP3 file"),
+        wxT(""),
+        wxT(""),
+        wxT("MP3 files (*.mp3)|*.mp3"),
+        wxFD_SAVE | wxFD_OVERWRITE_PROMPT
+    );
 
-	if((bits != 16) || (samplerate != 44100) || (param.channels > 2))
-	{
-		wxMessageBox(_T("Unsupported channels/rate/bits!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-		return;
-	}
-	if(hDLL == NULL)
-	{
-		wxMessageBox(_T("Please download lame_enc.dll!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-		return;
-	}
+    if(savedialog->ShowModal() == wxID_OK)
+    {
+        if(ShouldGenerate)
+            GenerateSound();
 
-	beInitStream = (BEINITSTREAM) GetProcAddress(hDLL, TEXT_BEINITSTREAM);
-	beEncodeChunk = (BEENCODECHUNK) GetProcAddress(hDLL, TEXT_BEENCODECHUNK);
-	beDeinitStream = (BEDEINITSTREAM) GetProcAddress(hDLL, TEXT_BEDEINITSTREAM);
-	beCloseStream = (BECLOSESTREAM) GetProcAddress(hDLL, TEXT_BECLOSESTREAM);
-	beVersion = (BEVERSION) GetProcAddress(hDLL, TEXT_BEVERSION);
-	beWriteVBRHeader = (BEWRITEVBRHEADER) GetProcAddress(hDLL, TEXT_BEWRITEVBRHEADER);
-	if(!beInitStream || !beEncodeChunk || !beDeinitStream || !beCloseStream || !beVersion || !beWriteVBRHeader)
-	{
-		wxMessageBox(_T("Unable to load lame_enc.dll functions!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-		return;
-	}
+        wxString filename = savedialog->GetPath();
 
-	wxFileDialog	*savedialog = new wxFileDialog
-		(
-			this,
-			wxT("Save MP3 file"),
-			wxT(""),
-			wxT(""),
-			wxT("MP3 files (*.mp3)|*.mp3"),
-			wxFD_SAVE | wxFD_OVERWRITE_PROMPT
-		);
+        FILE *outfile = fopen(filename.mb_str(wxConvUTF8), "wb");
 
-	if(savedialog->ShowModal() == wxID_OK)
-	{
-		if(ShouldGenerate) GenerateSound();
+        if(!outfile)
+        {
+            wxMessageBox(
+                wxT("Cannot create output file!"),
+                wxT("MP3 Export"),
+                wxOK | wxICON_ERROR
+            );
+            delete savedialog;
+            return;
+        }
 
-		wxString	filename = savedialog->GetPath();
-		pFileOut = fopen(filename.mb_str(wxConvUTF8), "wb+");
-		memset(&beConfig, 0, sizeof(beConfig));
+        lame_t lame = lame_init();
 
-		beConfig.dwConfig = BE_CONFIG_LAME;
-		beConfig.format.LHV1.dwStructVersion = 1;
-		beConfig.format.LHV1.dwStructSize = sizeof(beConfig);
-		beConfig.format.LHV1.dwSampleRate = csound.samplerate;
-		beConfig.format.LHV1.dwReSampleRate = 0;
-		beConfig.format.LHV1.nMode = param.channels > 1 ? BE_MP3_MODE_JSTEREO : BE_MP3_MODE_MONO;
-		beConfig.format.LHV1.dwBitrate = 128;
-		beConfig.format.LHV1.dwMaxBitrate = 320;
-		beConfig.format.LHV1.nPreset = LQP_NOPRESET;
-		beConfig.format.LHV1.dwMpegVersion = MPEG1;
-		beConfig.format.LHV1.dwPsyModel = 0;
-		beConfig.format.LHV1.dwEmphasis = 0;
-		beConfig.format.LHV1.bOriginal = TRUE;
-		beConfig.format.LHV1.bCRC = TRUE;
-		beConfig.format.LHV1.bCopyright = TRUE;
-		beConfig.format.LHV1.bPrivate = TRUE;
-		beConfig.format.LHV1.bWriteVBRHeader = FALSE;
-		beConfig.format.LHV1.bEnableVBR = FALSE;
-		beConfig.format.LHV1.nVBRQuality = 5;
-		beConfig.format.LHV1.bNoRes = TRUE;
+        lame_set_in_samplerate(lame, csound.samplerate);
+        lame_set_num_channels(lame, param.channels);
+        //lame_set_brate(lame, 128);
+	lame_set_VBR(lame,vbr_default);
+        lame_set_quality(lame, 2);
+	lame_set_mode(lame, param.channels == 1 ? MONO : JOINT_STEREO);
 
-		err = beInitStream(&beConfig, &dwSamples, &dwMP3Buffer, &hbeStream);
-		pMP3Buffer = new BYTE[dwMP3Buffer];
+        if(lame_init_params(lame) < 0)
+        {
+            wxMessageBox(
+                wxT("LAME initialization failed!"),
+                wxT("MP3 Export"),
+                wxOK | wxICON_ERROR
+            );
+            lame_close(lame);
+            fclose(outfile);
+            delete savedialog;
+            return;
+        }
 
-		DWORD	dwRead = 0;
-		DWORD	dwWrite = 0;
-		DWORD	dwDone = 0;
-		pWAVBuffer = (PSHORT) csound.data;
+        const int nsamples = csound.length;// / param.channels;
 
-		long int	length = csound.length;
+        const int buffer_size = 1.25 * csound.length + 7200;
+        unsigned char *mp3buffer = new unsigned char[buffer_size];
 
-		while(length >= dwSamples)
-		{
-			err = beEncodeChunk(hbeStream, dwSamples, pWAVBuffer, pMP3Buffer, &dwWrite);
+        short *pcm = (short *)csound.data;
 
-			if(err != BE_ERR_SUCCESSFUL)
-			{
-				beCloseStream(hbeStream);
-				wxMessageBox(_T("beEncodeChunk() failed!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-				return;
-			}
+        int written = 0;
 
-			if(fwrite(pMP3Buffer, 1, dwWrite, pFileOut) != dwWrite)
-			{
-				wxMessageBox(_T("Output file write error!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-				return;
-			}
+        if(param.channels == 1)
+        {
+            written = lame_encode_buffer(
+                lame,
+                pcm,
+                pcm,
+                nsamples,
+                mp3buffer,
+                buffer_size
+            );
+        }
+        else
+        {
+            written = lame_encode_buffer_interleaved(
+                lame,
+                pcm,
+                nsamples,
+                mp3buffer,
+                buffer_size
+            );
+        }
 
-			dwDone += dwRead * sizeof(SHORT);
+        if(written >= 0)
+            fwrite(mp3buffer, 1, written, outfile);
 
-			SetStatusText(wxString::Format(wxT("%i samples to encode..."), length));
+        written = lame_encode_flush(
+            lame,
+            mp3buffer,
+            buffer_size
+        );
 
-			length -= dwSamples;
-			pWAVBuffer += dwSamples;
-		}
+        if(written > 0)
+            fwrite(mp3buffer, 1, written, outfile);
 
-		if(length > 0)
-		{
-			err = beEncodeChunk(hbeStream, length, pWAVBuffer, pMP3Buffer, &dwWrite);
-			if(fwrite(pMP3Buffer, 1, dwWrite, pFileOut) != dwWrite)
-			{
-				wxMessageBox(_T("Output file write error!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-				return;
-			}
-		}
+        lame_close(lame);
+        fclose(outfile);
 
-		err = beDeinitStream(hbeStream, pMP3Buffer, &dwWrite);
-		if(err != BE_ERR_SUCCESSFUL)
-		{
-			beCloseStream(hbeStream);
-			wxMessageBox(wxString::Format(wxT("Error %lu!!!"), err), _T("MP3 Export"), wxOK | wxICON_ERROR);
-			return;
-		}
+        SetStatusText(wxT("MP3 file written."));
+	delete[] mp3buffer;
+    }
 
-		if(dwWrite)
-		{
-			if(fwrite(pMP3Buffer, 1, dwWrite, pFileOut) != dwWrite)
-			{
-				wxMessageBox(_T("Output file write error!"), _T("MP3 Export"), wxOK | wxICON_ERROR);
-				return;
-			}
+    delete savedialog;
 
-		}
-
-
-		beCloseStream(hbeStream);
-		delete[] pMP3Buffer;
-		fclose(pFileOut);
-
-		SetStatusText(wxT("MP3 file written."));
-
-		//beWriteVBRHeader(filename.mb_str(wxConvUTF8));
-	}
 #endif
 }
 

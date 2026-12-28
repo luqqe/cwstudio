@@ -41,6 +41,13 @@ AC_CHECK_LIB([pulse-simple],[pa_simple_new])
 AC_CHECK_LIB([pthread],[pthread_create])
 AC_CHECK_LIB([sndio],[sio_open])
 
+AC_CHECK_LIB([mp3lame], [lame_init], [
+        LIBS="$LIBS -lmp3lame"
+        AC_DEFINE([HAVE_LAME], [1],
+            [Define if libmp3lame is available])
+    ])
+AC_SUBST([MP3_LIBS])
+
 AC_COMPILE_IFELSE([AC_LANG_SOURCE([[
 #include <sys/soundcard.h>
 int i = AFMT_FLOAT;
@@ -101,6 +108,7 @@ LIBS="$ac_save_LIBS"
 
 # Checks for header files.
 AC_CHECK_HEADERS([ctype.h getopt.h math.h stdlib.h string.h unistd.h fcntl.h sys/ioctl.h sys/time.h time.h windows.h process.h signal.h pwd.h termios.h sys/types.h])
+AC_CHECK_HEADERS([lame.h lame/lame.h])
 AC_CHECK_HEADERS([sys/soundcard.h soundcard.h machine/soundcard.h],
                      [AC_DEFINE([HAVE_OSS], 1,
                         [Define to 1 if you have OSS.])],
