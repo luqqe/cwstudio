@@ -36,6 +36,7 @@
  */
 int cw_mp3out(const char *filename, cw_sample *sound, cw_param *param)
 {
+#if HAVE_LAME
         lame_t lame;
 	int buffersize;
 	unsigned char* mp3buffer = NULL;
@@ -127,7 +128,7 @@ int cw_mp3out(const char *filename, cw_sample *sound, cw_param *param)
 	}
 
 	cw_free(mp3buffer);
-
+#endif
 	return(CWOK);
 }
 
