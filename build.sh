@@ -1,3 +1,5 @@
+VERSION=$(make -s print-version)
+
 mkdir -p binaries
 tput setaf 3
 make clean
