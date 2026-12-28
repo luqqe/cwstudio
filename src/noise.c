@@ -53,13 +53,17 @@ int cw_noisegen(cw_sample *anoise, long int duration, int low, int high)
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 	/* Time domain real values are Gaussian normal random variates */
-	if
-	(
-		(tr = cw_rand_norm(duration, 997)) == NULL
-	||	(ti = cw_malloc(duration * sizeof(floating))) == NULL
-	||	(fr = cw_malloc(duration * sizeof(floating))) == NULL
-	||	(fi = cw_malloc(duration * sizeof(floating))) == NULL
-	) return(CWALLOC);
+	tr = cw_rand_norm(duration, 997);
+	if(tr == NULL) goto allocation_error;
+
+	ti = cw_malloc(duration * sizeof(floating));
+	if(ti == NULL) goto allocation_error;
+
+	fr = cw_malloc(duration * sizeof(floating));
+	if(fr == NULL) goto allocation_error;
+
+	fi = cw_malloc(duration * sizeof(floating));
+	if(fi == NULL) goto allocation_error;	
 
   //printf("%i DURATION, %i SAMPLERATE\n",duration,anoise->samplerate);
 
@@ -122,4 +126,11 @@ int cw_noisegen(cw_sample *anoise, long int duration, int low, int high)
 	cw_free(fi);
 	anoise->data = tr;
 	return(CWOK);
+
+allocation_error:
+        cw_free(tr);
+        cw_free(ti);
+        cw_free(fr);
+        cw_free(fi);
+        return(CWALLOC);
 }

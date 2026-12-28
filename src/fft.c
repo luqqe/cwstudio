@@ -94,10 +94,11 @@ void cw_fft(floating *tr, floating *ti, floating *fr, floating *fi, long int n)
 	long int	i;
 
 	/*~~~~~~~~~~~~~~*/
-	temp = cw_malloc(2 * n * sizeof(floating));
+	if ((temp = cw_malloc(2 * n * sizeof(floating))) != NULL) {
 	for(i = 0; i < 2 * n; i++) temp[i] = 0;
 	cw_fftstep(tr, ti, fr, fi, temp, temp + n, n, 0, 1);
 	cw_free(temp);
+        }
 }
 
 /*

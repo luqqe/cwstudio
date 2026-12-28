@@ -36,7 +36,7 @@ floating *cw_rand_norm(long int length, unsigned int seed)
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 
 	if((uniform = cw_rand_int(1000, length + length, seed)) == NULL) return(NULL);
-	if((normal = cw_malloc(length * sizeof(floating))) == NULL) return(NULL);
+	if((normal = cw_malloc(length * sizeof(floating))) == NULL) { cw_free(uniform); return(NULL); }
 	for(i = 0; i < length; i++) {
 		u1 = ((floating) (uniform[2 * i] + 1)) / 1000.0;
 		u2 = ((floating) (uniform[2 * i + 1] + 1)) / 1000.0;
@@ -69,7 +69,7 @@ int *cw_rand_shaped(int range, int shape, long int length, unsigned int seed)
 	if((pvector = (int *) cw_malloc(length * sizeof(int))) == NULL) return(NULL);
 
 	/* Generate equivalent length of random numbers */
-	if((normals = cw_rand_norm(length, seed)) == NULL) return(NULL);
+	if((normals = cw_rand_norm(length, seed)) == NULL) { cw_free(pvector); return(NULL); }
 
 	/* Transform to integers */
 	for(i = 0; i < length; i++) {
@@ -81,6 +81,7 @@ int *cw_rand_shaped(int range, int shape, long int length, unsigned int seed)
 	if(shape > 0)
 		for(i = 0; i < length; i++) pvector[i] = range - 1 - pvector[i];
 
+	cw_free(normals);
 	return(pvector);
 }
 
@@ -125,7 +126,7 @@ floating *cw_rand_corr(int length, floating corr, unsigned int seed)
 	max = 0;
 	min = 1;
 	if((pvector = (floating *) cw_malloc(length * sizeof(floating))) == NULL) return(NULL);
-	if((runif = cw_rand_int(1000, length, seed)) == NULL) return(NULL);
+	if((runif = cw_rand_int(1000, length, seed)) == NULL) { cw_free(pvector); return(NULL); }
 	u = 0.9999;
 	for(i = 0; i < length; i++) {
 		w = (floating) * (runif + i) / 1000.0 * corr;
