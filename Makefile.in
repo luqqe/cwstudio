@@ -330,7 +330,6 @@ target_vendor = @target_vendor@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-EXTRA_DIST = cwwx.manifest
 AUTOMAKE_OPTIONS = foreign
 SUBDIRS = src man
 all: all-recursive
@@ -796,7 +795,7 @@ uninstall-am:
 .PRECIOUS: Makefile
 
 
-.PHONY: print-version
+.PHONY: print-version 
 
 print-version:
 	@echo $(PACKAGE_VERSION)

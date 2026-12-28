@@ -13,6 +13,23 @@ AC_USE_SYSTEM_EXTENSIONS
 AC_DEFINE_UNQUOTED([CANONICAL_TARGET], "$target", [Canonical target])
 AC_DEFINE_UNQUOTED([CANONICAL_HOST], "$host", [Canoncal host])
 
+# Git
+
+AC_MSG_CHECKING([whether building from a Git repository])
+AS_IF(
+    [test -d "$srcdir/.git" || test -f "$srcdir/.git"],
+    [
+        git_building=yes
+    ],
+    [
+        git_building=no
+    ]
+)
+
+AC_MSG_RESULT([$git_building])
+AM_CONDITIONAL([GIT_BUILDING], [test "x$git_building" = "xyes"])
+
+
 #
 AM_INIT_AUTOMAKE(no-dependencies)
 AC_CONFIG_HEADERS([src/config.h])

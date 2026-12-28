@@ -495,7 +495,7 @@ int main(int argc, char **argv)
 		(
 			stderr,
 			"CWStudio %s (%s%s%s)\nCopyright 2009-2017 Lukasz Komsta, SP8QED\n",
-			VERSION,
+			GIT_VERSION,
 			CANONICAL_HOST,
 			SOUND_INTERFACE,
 			THREAD_INTERFACE

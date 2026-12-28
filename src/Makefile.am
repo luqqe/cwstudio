@@ -1,4 +1,4 @@
-EXTRA_DIST = cwcli.svg cwcurses.svg cwwx.svg cwcli.ico cwcurses.ico cwwx.ico BladeMP3EncDLL.h getopt_long_only.c vvv.c
+EXTRA_DIST = cwwx.manifest cwcli.svg cwcurses.svg cwwx.svg cwcli.ico cwcurses.ico cwwx.ico getopt_long_only.c vvv.c buildinfo.h
 
 bin_PROGRAMS = cwcli
 
@@ -30,7 +30,7 @@ cwcli_LDADD = libcwgen.a $(PTHREAD_LIBS) $(CURSES_LIB)
 #AM_CXXFLAGS =  -static-libgcc -static-libstdc++
 
 noinst_LIBRARIES        = libcwgen.a
-libcwgen_a_SOURCES        = fft.c morse.c noise.c random.c sound.c wav.c words.c calls.c init.c cwgen.h
+libcwgen_a_SOURCES        = fft.c morse.c noise.c random.c sound.c wav.c mp3.c words.c calls.c init.c cwgen.h
 #libcwgen_a_LDFLAGS		  = -shared
 #libcwgen_a_LIBADD        = -lm -lwinmm
 
@@ -40,3 +40,20 @@ endif
 
 .rc.o:
 	$(WINDRES) $^ -o $@
+
+.PHONY: FORCE
+
+if GIT_BUILDING
+
+BUILT_SOURCES = build.h
+CLEANFILES = build.h.tmp
+
+build.h: FORCE
+	@{ \
+	    echo '#define GIT_VERSION "'`git describe --tags --always --dirty 2>/dev/null || echo unknown`'"'; \
+	    echo '#define BUILD_MOMENT "'`date -u +%Y%m%d%H%M%SZ`'"'; \
+	} > build.h.tmp
+	@cmp -s build.h.tmp build.h || mv build.h.tmp build.h
+	@rm -f build.h.tmp
+
+endif

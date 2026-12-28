@@ -219,9 +219,6 @@ bool CWStudio::OnInit()
 #endif
 	frame->Show(TRUE);
 	SetTopWindow(frame);
-#ifdef HAVE_WINDOWS_H
-	hDLL = LoadLibrary(_T("lame_enc.dll"));
-#endif
 	return TRUE;
 }
 
@@ -541,7 +538,7 @@ CWWindow::CWWindow(const wxString &title, const wxPoint &pos, const wxSize &size
 	 * SetMenuBar(menuBar);
 	 */
 	SetStatusText(wxT("(C) 2008 - 2026 Łukasz Komsta SP8QED. http://cwstudio.sf.net/"));
-	SetTitle(wxString(wxT("CWStudio ")) + wxString(wxT(VERSION)) + wxString(wxT(" (")) + wxString(wxT(CANONICAL_HOST)) + wxString(wxT(WXGUI)) + wxString(wxT(SOUND_INTERFACE)) + wxString(wxT(")")));
+	SetTitle(wxString(wxT("CWStudio ")) + wxString(wxT(GIT_VERSION)) + wxString(wxT(" (")) + wxString(wxT(CANONICAL_HOST)) + wxString(wxT(WXGUI)) + wxString(wxT(SOUND_INTERFACE)) + wxString(wxT(")")));
 	param.seed = (((unsigned int) (time(NULL) << 12)) % 32767) + 1;
 	spins[15]->SetValue(param.seed);
 	Centre();
@@ -924,6 +921,7 @@ void CWWindow::WAV(wxCommandEvent &WXUNUSED(event))
 		SetStatusText(wxT("WAV file written."));
 
 	}
+	delete savedialog;
 }
 
 /*
@@ -947,106 +945,12 @@ void CWWindow::MP3(wxCommandEvent &WXUNUSED(event))
 
     if(savedialog->ShowModal() == wxID_OK)
     {
-        if(ShouldGenerate)
-            GenerateSound();
-
-        wxString filename = savedialog->GetPath();
-
-        FILE *outfile = fopen(filename.mb_str(wxConvUTF8), "wb");
-
-        if(!outfile)
-        {
-            wxMessageBox(
-                wxT("Cannot create output file!"),
-                wxT("MP3 Export"),
-                wxOK | wxICON_ERROR
-            );
-            delete savedialog;
-            return;
-        }
-
-	lame_t lame = lame_init();
-	
-        if(lame == NULL)
-        {
-            wxMessageBox(
-                wxT("Cannot init libmp3lame!"),
-                wxT("MP3 Export"),
-                wxOK | wxICON_ERROR
-            );
-            delete savedialog;
-            return;
-        }
-	
-        lame_set_in_samplerate(lame, csound.samplerate);
-        lame_set_num_channels(lame, param.channels);
-        //lame_set_brate(lame, 128);
-	lame_set_VBR(lame,vbr_default);
-        lame_set_quality(lame, 2);
-	lame_set_mode(lame, param.channels == 1 ? MONO : JOINT_STEREO);
-
-        if(lame_init_params(lame) < 0)
-        {
-            wxMessageBox(
-                wxT("LAME initialization failed!"),
-                wxT("MP3 Export"),
-                wxOK | wxICON_ERROR
-            );
-            lame_close(lame);
-            fclose(outfile);
-            delete savedialog;
-            return;
-        }
-
-        const int nsamples = csound.length;// / param.channels;
-
-        const int buffer_size = 1.25 * csound.length + 7200;
-        unsigned char *mp3buffer = new unsigned char[buffer_size];
-
-        short *pcm = (short *)csound.data;
-
-        int written = 0;
-
-        if(param.channels == 1)
-        {
-            written = lame_encode_buffer(
-                lame,
-                pcm,
-                pcm,
-                nsamples,
-                mp3buffer,
-                buffer_size
-            );
-        }
-        else
-        {
-            written = lame_encode_buffer_interleaved(
-                lame,
-                pcm,
-                nsamples,
-                mp3buffer,
-                buffer_size
-            );
-        }
-
-        if(written >= 0)
-            fwrite(mp3buffer, 1, written, outfile);
-
-        written = lame_encode_flush(
-            lame,
-            mp3buffer,
-            buffer_size
-        );
-
-        if(written > 0)
-            fwrite(mp3buffer, 1, written, outfile);
-
-        lame_close(lame);
-        fclose(outfile);
-
-        SetStatusText(wxT("MP3 file written."));
-	delete[] mp3buffer;
+		if(ShouldGenerate) GenerateSound();
+		wxString	filename = savedialog->GetPath();
+		cw_mp3out(filename.mb_str(wxConvUTF8), &csound, &param);
+		SetStatusText(wxT("WAV file written."));
     }
+
 
     delete savedialog;
 

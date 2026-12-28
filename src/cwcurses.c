@@ -325,7 +325,7 @@ void cwstudio_resetwindows()
 	}
 
 	box(win_title, 0, 0);
-	mvwprintw(win_title, 1, 1, "CWStudio %s (%ix%i)", VERSION, ncol, nrow);
+	mvwprintw(win_title, 1, 1, "CWStudio %s (%ix%i)", GIT_VERSION, ncol, nrow);
 #ifdef __DJGPP__
 	switch(dos_device)
 	{
@@ -458,13 +458,15 @@ void cwstudio_repaintwindows()
 	werase(win_bar);
 	mvwprintw(win_bar, 0, 0, "[ Play ][ Stop ][Pause ][Random][ Mode ][ Freq ][Noise ][Reset ][ Help ][Shape ]");
 	mvwprintw(win_bar, 1, 0, "[ AGC  ][Click ][ Dlen ][ SLen ][DetQSB][ Even ][ Odd  ][ Hand ][ Hum  ][Sweep ]");
-#if defined HAVE_WINDOWS_H && !defined __CYGWIN__
-	mvwprintw(win_bar, 2, 0, "[ Rate ][ Bits ][ WAV  ][ MP3  ][ Copy ][Paste ]        [ Load ][<<< Groups >>>]");
-#elif defined __DJGPP__
-	mvwprintw(win_bar, 2, 0, "[ Rate ][ Bits ][ WAV  ][DOSdev]                        [ Load ][<<< Groups >>>]");
-#else
 	mvwprintw(win_bar, 2, 0, "[ Rate ][ Bits ][ WAV  ]                                [ Load ][<<< Groups >>>]");
+#if defined HAVE_WINDOWS_H && !defined __CYGWIN__
+	mvwprintw(win_bar, 2, 32, "[ Copy ][Paste ]");
+#elif defined __DJGPP__
+	mvwprintw(win_bar, 2, 48, "[DOSdev]");
 #endif
+#ifdef HAVE_LAME
+	mvwprintw(win_bar, 2, 24, "[ MP3  ]");
+#endif	
 	mvwprintw(win_bar, 3, 0, "[<<< Tempo  >>>][<<<Signals >>>][<<<Wspaces >>>][<<<Cspaces >>>][<<<Charset >>>]");
 	mvwprintw(win_bar, 4, 0, "                [<<< Chans  >>>][<<<  Pan   >>>][<<<Pandrift>>>]                ");
 	wrefresh(win_bar);
@@ -517,7 +519,7 @@ void cwstudio_help()
 		wbkgd(win_help, COLOR_PAIR(3));
 	}
 
-#ifdef HAVE_WINDOWS_H
+#ifdef HAVE_LAME
 	wprintw(win_help, "F1/1 - help, F2/2 - WAV, M - MP3\n");
 #else
 	wprintw(win_help, "F1/1 - help, F2/2 - save to WAV file\n");
@@ -707,20 +709,24 @@ int main(int argc, char **argv)
 		'/',
 		'?',
 		'2',
-#if defined HAVE_WINDOWS_H && !defined __CYGWIN__
+#if HAVE_LAME
 		'M',
+#else
+		0,
+#endif
+#if defined HAVE_WINDOWS_H && !defined __CYGWIN__
 		CTL_DEL,
 		CTL_INS,
-#elif defined __DJGPP__
-		'`',
-		0,
-		0,
 #else
 		0,
 		0,
+#endif
+#if defined __DJGPP__
+		'`',
+#else
 		0,
 #endif
-		0,
+		//		0,
 		'L',
 		'!',
 		'@',
@@ -1365,9 +1371,9 @@ int main(int argc, char **argv)
 			if(strcmp((char *) h, ""))
 			{
 				cw_free(text);
-				text = cw_malloc(1024);
+				text = cw_malloc(4096);
 				i = -1;
-				strncpy(text, (char *) h, 255);
+				strncpy(text, (char *) h, 2048);
 				for(i = 0; i < 256; i++)
 					if(text[i] == '\r') text[i] = ' ';
 				filemode = 1;
@@ -1394,129 +1400,33 @@ int main(int argc, char **argv)
 			SetClipboardData(CF_TEXT, hMem);
 			CloseClipboard();
 			break;
-
+#endif
+			
 		case 'M':
 		case 'm':
-			if(hDLL == NULL)
-				sprintf(statustext, "No lame_enc.dll found.");
+#ifdef HAVE_LAME
+		        if(shouldgenerate) cwstudio_regeneratesound();
+			i = (int) time(NULL);
+			cwstudio_input("Filename without ext :", inputbuffer, 250);
+			if(inputbuffer[0] == '\0')
+				sprintf(filename, "%x.mp3", i);
 			else
-			{
-				beInitStream = (BEINITSTREAM) GetProcAddress(hDLL, TEXT_BEINITSTREAM);
-				beEncodeChunk = (BEENCODECHUNK) GetProcAddress(hDLL, TEXT_BEENCODECHUNK);
-				beDeinitStream = (BEDEINITSTREAM) GetProcAddress(hDLL, TEXT_BEDEINITSTREAM);
-				beCloseStream = (BECLOSESTREAM) GetProcAddress(hDLL, TEXT_BECLOSESTREAM);
-				beVersion = (BEVERSION) GetProcAddress(hDLL, TEXT_BEVERSION);
-				beWriteVBRHeader = (BEWRITEVBRHEADER) GetProcAddress(hDLL, TEXT_BEWRITEVBRHEADER);
-
-				if
-				(
-					!beInitStream
-				||	!beEncodeChunk
-				||	!beDeinitStream
-				||	!beCloseStream
-				||	!beVersion
-				||	!beWriteVBRHeader
-				) sprintf(statustext, "lame_enc.dll error.");
-				else if((bits != 16) || (samplerate != 44100) || (param.channels > 2))
-					sprintf(statustext, "Unsupported channels/rate/bits.");
-				else
-				{
-					if(shouldgenerate)
-					{
-						cw_freesample(&asound);
-						cw_freesample(&csound);
-						cw_initsample(&asound, NULL);
-						asound.samplerate = samplerate;
-						cw_initsample(&csound, &asound);
-						wattron(win_text, COLOR_PAIR(1));
-						wprintw(win_text, "\n\n *** Please wait *** \n");
-						wattron(win_text, COLOR_PAIR(2));
-						wrefresh(win_text);
-						if((err = cw_signals(&asound, param, morsetext)) != CWOK) return(err);
-						if((err = cw_convert(&asound, &csound, bits)) != CWOK) return(err);
-						shouldgenerate = 0;
-					}
-
-					i = (int) time(NULL);
-					cwstudio_input("Filename without ext :", inputbuffer, 8);
-					if(inputbuffer[0] == '\0')
-						sprintf(filename, "%x.mp3", i);
-					else
-						sprintf(filename, "%s.mp3", inputbuffer);
-					pFileOut = fopen(filename, "wb+");
-					memset(&beConfig, 0, sizeof(beConfig));
-
-					beConfig.dwConfig = BE_CONFIG_LAME;
-					beConfig.format.LHV1.dwStructVersion = 1;
-					beConfig.format.LHV1.dwStructSize = sizeof(beConfig);
-					beConfig.format.LHV1.dwSampleRate = csound.samplerate;
-					beConfig.format.LHV1.dwReSampleRate = 0;
-					beConfig.format.LHV1.nMode = param.channels > 1 ? BE_MP3_MODE_JSTEREO : BE_MP3_MODE_MONO;
-					beConfig.format.LHV1.dwBitrate = 128;
-					beConfig.format.LHV1.dwMaxBitrate = 320;
-					beConfig.format.LHV1.nPreset = LQP_NOPRESET;
-					beConfig.format.LHV1.dwMpegVersion = MPEG1;
-					beConfig.format.LHV1.dwPsyModel = 0;
-					beConfig.format.LHV1.dwEmphasis = 0;
-					beConfig.format.LHV1.bOriginal = TRUE;
-					beConfig.format.LHV1.bCRC = TRUE;
-					beConfig.format.LHV1.bCopyright = TRUE;
-					beConfig.format.LHV1.bPrivate = TRUE;
-					beConfig.format.LHV1.bWriteVBRHeader = FALSE;
-					beConfig.format.LHV1.bEnableVBR = FALSE;
-					beConfig.format.LHV1.nVBRQuality = 5;
-					beConfig.format.LHV1.bNoRes = TRUE;
-
-					error = beInitStream(&beConfig, &dwSamples, &dwMP3Buffer, &hbeStream);
-					pMP3Buffer = malloc(dwMP3Buffer);
-
-					pWAVBuffer = (PSHORT) csound.data;
-
-					length = csound.length;
-					wattron(win_text, COLOR_PAIR(1));
-					wprintw(win_text, "\n\nMP3 Exporting...\n\n");
-					wattron(win_text, COLOR_PAIR(2));
-					wrefresh(win_text);
-
-					while(length >= dwSamples)
-					{
-						error = beEncodeChunk(hbeStream, dwSamples, pWAVBuffer, pMP3Buffer, &dwWrite);
-						fwrite(pMP3Buffer, 1, dwWrite, pFileOut);
-						dwDone += dwRead * sizeof(SHORT);
-
-						length -= dwSamples;
-						pWAVBuffer += dwSamples;
-					}
-
-					if(length > 0)
-					{
-						error = beEncodeChunk(hbeStream, length, pWAVBuffer, pMP3Buffer, &dwWrite);
-						fwrite(pMP3Buffer, 1, dwWrite, pFileOut);
-					}
-
-					error = beDeinitStream(hbeStream, pMP3Buffer, &dwWrite);
-					if(dwWrite) fwrite(pMP3Buffer, 1, dwWrite, pFileOut);
-
-					beCloseStream(hbeStream);
-					free(pMP3Buffer);
-					fclose(pFileOut);
-
-					if(inputbuffer[0] == '\0')
-						sprintf(filename, "%x.txt", i);
-					else
-						sprintf(filename, "%s.txt", inputbuffer);
-					f = fopen(filename, "w");
-					fputs(text, f);
-					fclose(f);
-
-					if(inputbuffer[0] == '\0')
-						sprintf(statustext, "%x.mp3/txt saved.", i);
-					else
-						sprintf(statustext, "%s.mp3/txt saved.", inputbuffer);
-				}
-			}
+				sprintf(filename, "%s.mp3", inputbuffer);
+			if((err = cw_mp3out(filename, &csound, &param)) != CWOK) return(i);
+			if(inputbuffer[0] == '\0')
+				sprintf(filename, "%x.txt", i);
+			else
+				sprintf(filename, "%s.txt", inputbuffer);
+			f = fopen(filename, "w");
+			fputs(text, f);
+			fclose(f);
+			if(inputbuffer[0] == '\0')
+				sprintf(statustext, "%x.mp3/txt saved.", i);
+			else
+				sprintf(statustext, "%s.mp3/txt saved.", inputbuffer);
 			break;
 #endif
+
 		}
 
 		/*$2- Regenerate text and refresh screen after each keypress -------------------------------------------------*/

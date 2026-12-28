@@ -125,8 +125,8 @@ libcwgen_a_AR = $(AR) $(ARFLAGS)
 libcwgen_a_RANLIB = $(RANLIB)
 libcwgen_a_LIBADD =
 am_libcwgen_a_OBJECTS = fft.$(OBJEXT) morse.$(OBJEXT) noise.$(OBJEXT) \
-	random.$(OBJEXT) sound.$(OBJEXT) wav.$(OBJEXT) words.$(OBJEXT) \
-	calls.$(OBJEXT) init.$(OBJEXT)
+	random.$(OBJEXT) sound.$(OBJEXT) wav.$(OBJEXT) mp3.$(OBJEXT) \
+	words.$(OBJEXT) calls.$(OBJEXT) init.$(OBJEXT)
 libcwgen_a_OBJECTS = $(am_libcwgen_a_OBJECTS)
 am__cwcli_SOURCES_DIST = cwcli.c play.c cwstudio.h cwcli-res.rc
 @HAVE_WINDRES_TRUE@am__objects_1 = cwcli-res.$(OBJEXT)
@@ -346,7 +346,7 @@ target_vendor = @target_vendor@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-EXTRA_DIST = cwcli.svg cwcurses.svg cwwx.svg cwcli.ico cwcurses.ico cwwx.ico BladeMP3EncDLL.h getopt_long_only.c vvv.c
+EXTRA_DIST = cwwx.manifest cwcli.svg cwcurses.svg cwwx.svg cwcli.ico cwcurses.ico cwwx.ico BladeMP3EncDLL.h getopt_long_only.c vvv.c
 @COMPILE_CURSES_TRUE@cwcurses_SOURCES = cwcurses.c play.c conf.c \
 @COMPILE_CURSES_TRUE@	cwstudio.h $(am__append_2)
 @COMPILE_CURSES_TRUE@cwcurses_LDADD = libcwgen.a $(PTHREAD_LIBS) $(CURSES_LIB)
@@ -359,8 +359,10 @@ cwcli_LDADD = libcwgen.a $(PTHREAD_LIBS) $(CURSES_LIB)
 #AM_CFLAGS = -static-libgcc
 #AM_CXXFLAGS =  -static-libgcc -static-libstdc++
 noinst_LIBRARIES = libcwgen.a
-libcwgen_a_SOURCES = fft.c morse.c noise.c random.c sound.c wav.c words.c calls.c init.c cwgen.h
-all: config.h
+libcwgen_a_SOURCES = fft.c morse.c noise.c random.c sound.c wav.c mp3.c words.c calls.c init.c cwgen.h
+BUILT_SOURCES = build.h
+CLEANFILES = build.h build.h.tmp
+all: $(BUILT_SOURCES) config.h
 	$(MAKE) $(AM_MAKEFLAGS) all-am
 
 .SUFFIXES:
@@ -581,14 +583,17 @@ distdir-am: $(DISTFILES)
 	  fi; \
 	done
 check-am: all-am
-check: check-am
+check: $(BUILT_SOURCES)
+	$(MAKE) $(AM_MAKEFLAGS) check-am
 all-am: Makefile $(PROGRAMS) $(LIBRARIES) config.h
 installdirs:
 	for dir in "$(DESTDIR)$(bindir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
 	done
-install: install-am
-install-exec: install-exec-am
+install: $(BUILT_SOURCES)
+	$(MAKE) $(AM_MAKEFLAGS) install-am
+install-exec: $(BUILT_SOURCES)
+	$(MAKE) $(AM_MAKEFLAGS) install-exec-am
 install-data: install-data-am
 uninstall: uninstall-am
 
@@ -609,6 +614,7 @@ install-strip:
 mostlyclean-generic:
 
 clean-generic:
+	-$(am__rm_f) $(CLEANFILES)
 
 distclean-generic:
 	-$(am__rm_f) $(CONFIG_CLEAN_FILES)
@@ -617,6 +623,7 @@ distclean-generic:
 maintainer-clean-generic:
 	@echo "This command is intended for maintainers to use"
 	@echo "it deletes files that may require special tools to rebuild."
+	-$(am__rm_f) $(BUILT_SOURCES)
 clean: clean-am
 
 clean-am: clean-binPROGRAMS clean-generic clean-noinstLIBRARIES \
@@ -685,7 +692,7 @@ ps-am:
 
 uninstall-am: uninstall-binPROGRAMS
 
-.MAKE: all install-am install-strip
+.MAKE: all check install install-am install-exec install-strip
 
 .PHONY: CTAGS GTAGS TAGS all all-am check check-am clean \
 	clean-binPROGRAMS clean-generic clean-noinstLIBRARIES \
@@ -706,6 +713,16 @@ uninstall-am: uninstall-binPROGRAMS
 
 .rc.o:
 	$(WINDRES) $^ -o $@
+
+.PHONY: FORCE
+
+build.h: FORCE
+	@{ \
+	    echo '#define GIT_VERSION "'`git describe --tags --always --dirty 2>/dev/null || echo unknown`'"'; \
+	    echo '#define BUILD_MOMENT "'`date -u +%Y%m%d%H%M%SZ`'"'; \
+	} > build.h.tmp
+	@cmp -s build.h.tmp build.h || mv build.h.tmp build.h
+	@rm -f build.h.tmp
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

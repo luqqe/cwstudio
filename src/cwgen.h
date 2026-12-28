@@ -21,6 +21,7 @@
 
  */
 #include "config.h"
+#include "build.h"
 #include <stdio.h>
 #ifdef HAVE_MATH_H
 #include <math.h>
@@ -121,6 +122,7 @@ typedef struct
 	int wspaces;
 } cw_param;
 extern int				cw_wavout(const char *filename, cw_sample *sound);
+extern int				cw_mp3out(const char *filename, cw_sample *sound, cw_param *param);
 extern void				cw_initsample(cw_sample *sample, cw_sample *ref);
 extern void				cw_freesample(cw_sample *sample);
 extern void				cw_initparam(cw_param *param);
