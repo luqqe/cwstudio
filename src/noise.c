@@ -47,7 +47,11 @@ extern void cw_ifft(floating *tr, floating *ti, floating *fr, floating *fi, long
 int cw_noisegen(cw_sample *anoise, long int duration, int low, int high)
 {
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
-	floating	*tr, *ti, *fr, *fi, max, min;
+	floating *tr = NULL;
+	floating *ti = NULL;
+	floating *fr = NULL;
+	floating *fi = NULL;
+	floating	max, min;
 	long int	i, n2;
 
 	/*~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/

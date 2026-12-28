@@ -168,7 +168,7 @@ char *cw_rand_groups(int ngroup, int shape, const char *charset, unsigned int se
 	charsetlength = strlen(charset);
 	if((pgroups = (char *) cw_malloc(length + 1)) == NULL) return(NULL);
 	*(pgroups + length) = '\x00';
-	if((randoms = cw_rand_shaped(charsetlength, shape, length, seed)) == NULL) return(NULL);
+	if((randoms = cw_rand_shaped(charsetlength, shape, length, seed)) == NULL) { cw_free(pgroups); return(NULL); }
 	for(i = 0; i < length; i++) strncpy(pgroups + i, &charset[*(randoms + i)], 1);
 	strncpy(pgroups, "vvv =\n", 6);
 	for(i = 2; i < ngroup + 2; i++) {
@@ -198,7 +198,7 @@ char *cw_rand_words(int nwords, int shape, int wordset, unsigned int seed)
 	if((randoms = cw_rand_shaped(wordset, shape, nwords, seed)) == NULL) return(NULL);
 	length = 6;
 	for(i = 0; i < nwords; i++) length += strlen(cw_words[randoms[i]]) + 2;
-	if((pwords = (char *) cw_malloc(length + 1)) == NULL) return(NULL);
+	if((pwords = (char *) cw_malloc(length + 1)) == NULL) { cw_free(randoms); return(NULL); }
 	strcpy(pwords, "vvv =\n");
 	for(i = 0; i < nwords; i++) {
 		strcat(pwords, cw_words[*(randoms + i)]);
@@ -228,12 +228,12 @@ char *cw_rand_calls(int ncalls, int shape, unsigned int seed)
 	if((randoms = cw_rand_shaped(22720, shape, ncalls, seed)) == NULL) return(NULL);
 	length = 6;
 	for(i = 0; i < ncalls; i++) {
-		ind1 = (int) (randoms[i] / 22720);
-		ind2 = randoms[i] % 22720;
+		ind1 = (int) (randoms[i] / 2272);
+		ind2 = randoms[i] % 2272;
 		length += strlen(cw_calls[ind1][ind2]) + 2;
 	}
 
-	if((pcalls = (char *) cw_malloc(length + 1)) == NULL) return(NULL);
+	if((pcalls = (char *) cw_malloc(length + 1)) == NULL) { cw_free(randoms); return(NULL); }
 	strcpy(pcalls, "vvv =\n");
 	for(i = 0; i < ncalls; i++) {
 		ind1 = (int) (randoms[i] / 22720);

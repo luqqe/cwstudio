@@ -131,7 +131,7 @@ public:
 	wxComboBox		*boxsamplerate;
 	wxComboBox		*boxbits;
 
-	char			charset[256];
+	char			charset[256] = "";
 
 	int sampleratetable[9] = { 8000, 11025, 22050, 44100, 16000, 24000, 48000, 96000, 192000 } ;
 	int bitstable[5] = { 0, 8, 16, 24, 32 } ;
@@ -634,7 +634,7 @@ void CWWindow::LoadConfig(const char *filename)
 		sscanf(buffer," tempo = %i",&param.tempo);
 		sscanf(buffer," window = %i",&param.window);
 		sscanf(buffer," wspaces = %i",&param.wspaces);
-		sscanf(buffer," charset = %s",charset);
+		sscanf(buffer," charset = %255s",charset);
 		}
 		fclose(f);
 		boxcharset->SetValue(wxString::FromUTF8(charset));
@@ -741,11 +741,11 @@ void CWWindow::GenerateSound()
 		SetStatusText(wxT("Generating."));
 
 		cw_free(text);
-		text = (char *) malloc((textctrl->GetValue()).Len() * sizeof(char) + 1);
+
+		text = (char *) malloc((textctrl->GetValue()).mb_str(wxConvUTF8).length() * sizeof(char) + 1);
 		strcpy(text, (const char *) (textctrl->GetValue()).mb_str(wxConvUTF8));
 
-		/*
-		cw_freesample(&asound);
+		/*		cw_freesample(&asound);
 		cw_freesample(&csound);
 		cw_initsample(&asound, NULL);
 		asound.samplerate = samplerate;
@@ -757,8 +757,8 @@ void CWWindow::GenerateSound()
 		cw_convert(&asound, &csound, bits);
 */
 		Generator	*gen = new Generator();
-		gen->Create();
-		gen->Run();
+		if ((gen->Create()) != wxTHREAD_NO_ERROR) { delete gen; return; }
+		if ((gen->Run()) != wxTHREAD_NO_ERROR) { delete gen; return; }
 		gen->Wait();
 
 		ShouldGenerate = 0;
@@ -965,8 +965,19 @@ void CWWindow::MP3(wxCommandEvent &WXUNUSED(event))
             return;
         }
 
-        lame_t lame = lame_init();
-
+	lame_t lame = lame_init();
+	
+        if(lame == NULL)
+        {
+            wxMessageBox(
+                wxT("Cannot init libmp3lame!"),
+                wxT("MP3 Export"),
+                wxOK | wxICON_ERROR
+            );
+            delete savedialog;
+            return;
+        }
+	
         lame_set_in_samplerate(lame, csound.samplerate);
         lame_set_num_channels(lame, param.channels);
         //lame_set_brate(lame, 128);
@@ -1070,6 +1081,7 @@ void CWWindow::Load(wxCommandEvent &WXUNUSED(event))
 		ShouldGenerate = 1;
 		SetStatusText(wxT("Loaded."));
 	}
+	delete savedialog;
 }
 
 /*
@@ -1100,6 +1112,7 @@ void CWWindow::Save(wxCommandEvent &WXUNUSED(event))
 		SetStatusText(wxT("Saved."));
 
 	}
+	delete savedialog;
 }
 
 /*
@@ -1127,6 +1140,7 @@ void CWWindow::Reset(wxCommandEvent &WXUNUSED(event))
 		SetStatusText(wxT("Reset done."));
 
 	}
+	delete dialog;
 }
 
 /* Thread for creating audio data - entry point */

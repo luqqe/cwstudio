@@ -351,6 +351,7 @@ floating *cw_rms(cw_sample *sample, int window)
 	for(i = 0; i < sample->length * sample->channels; i++)
 	{
 		*(result + i) -= min;
+		if (max > min)
 		*(result + i) /= max - min;
 	}
 

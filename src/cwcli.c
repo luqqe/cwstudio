@@ -4,7 +4,7 @@
 
     This file is part of CWStudio.
 
-    Copyright 2008-2017 Lukasz Komsta, SP8QED
+    Copyright 2008-2026 Lukasz Komsta, SP8QED
 
     CWStudio is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -277,9 +277,14 @@ void cwstudio_parseparam(int argc, char **argv)
 			break;
 
 		case 'C':
+		        snprintf(charset, sizeof(charset), "%s", optarg);
+			snprintf(charset_backup, sizeof(charset_backup), "%s", optarg);
+			break;
+
+			/* case 'C':
 			strncpy(charset, optarg, 256);
 			strncpy(charset_backup, optarg, 256);
-			break;
+			break; */
 
 		case 'd':
 			param.detune = atoi(optarg);
